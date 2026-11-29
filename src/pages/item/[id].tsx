@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useRouter } from 'next/router'
 import Image from 'next/image'
 import { Bell, Heart, Share2 } from 'lucide-react'
@@ -19,15 +19,40 @@ export default function ItemDetailPage() {
   const { data: response, isLoading, isError } = useItemDetailQuery(itemId)
   const item = response?.data
 
+  const availableStock =
+    item && Number.isFinite(item.stockQuantity)
+      ? Math.max(0, Math.floor(item.stockQuantity))
+      : 0
+  const isPurchasable = item?.itemStatus === 'ACTIVE' && availableStock > 0
+
+  useEffect(() => {
+    if (!item) return
+
+    // Keep an existing selection valid when the item changes or a refetch updates stock.
+    setQuantity((currentQuantity) =>
+      Math.min(Math.max(currentQuantity, 1), Math.max(availableStock, 1)),
+    )
+  }, [item?.itemId, availableStock])
+
   // 장바구니 담기 훅
   const { mutate: addToCart } = useAddToCart()
 
   const handleAddToCart = () => {
-    if (!item) return
+    // Do not rely on the disabled button alone: the current item response is the
+    // source of truth for whether this request is allowed to reach the cart API.
+    if (
+      !item ||
+      !isPurchasable ||
+      !Number.isInteger(quantity) ||
+      quantity < 1 ||
+      quantity > availableStock
+    ) {
+      return
+    }
 
     addToCart(
       {
-        itemId,
+        itemId: item.itemId,
         quantity,
       },
       {
@@ -70,6 +95,10 @@ export default function ItemDetailPage() {
   }
 
   const totalPrice = item.price * quantity
+  const unavailableMessage =
+    item.itemStatus === 'SOLDOUT' || availableStock === 0
+      ? '품절된 상품입니다.'
+      : '판매 중지된 상품입니다.'
 
   // 이미지 URL 폴백
   const mainImage = item.thumbnailUrl || '/ezshop_logo.png'
@@ -162,8 +191,8 @@ export default function ItemDetailPage() {
                       value={quantity}
                       onChange={setQuantity}
                       min={1}
-                      // 재고 수량만큼만 선택 가능하게 제한 (stockQuantity가 없으면 기본 99)
-                      max={item.stockQuantity || 99}
+                      max={Math.max(availableStock, 1)}
+                      disabled={!isPurchasable}
                     />
                     <div className="flex items-center gap-1">
                       <span className="font-bold text-[#333]">
@@ -214,8 +243,9 @@ export default function ItemDetailPage() {
             <Button
               className="h-[56px] flex-1 rounded-[3px] bg-mainBlue text-[16px] font-bold hover:bg-blue-700"
               onClick={handleAddToCart}
+              disabled={!isPurchasable}
             >
-              장바구니 담기
+              {isPurchasable ? '장바구니 담기' : unavailableMessage}
             </Button>
           </div>
         </div>
