@@ -14,7 +14,11 @@ import {
   useUpdateCartQuantity,
   useRemoveCartItem,
 } from '@/features/cart/hooks/useCart'
-import { CartItem as CartItemType } from '@/features/cart/types/cart'
+import {
+  canChangeCartItemQuantity,
+  getCartItemAvailableStock,
+  CartItem as CartItemType,
+} from '@/features/cart/types/cart'
 
 export default function CartPage() {
   const router = useRouter()
@@ -68,11 +72,22 @@ export default function CartPage() {
   }
 
   const handleChangeQty = (cartItemId: number, quantity: number) => {
-    if (quantity < 1) return
+    const item = cartItems.find((cartItem) => cartItem.cartItemId === cartItemId)
+    const availableStock = item && getCartItemAvailableStock(item)
+
+    if (
+      !item ||
+      !canChangeCartItemQuantity(item) ||
+      !Number.isInteger(quantity) ||
+      quantity < 1 ||
+      (availableStock !== undefined && quantity > availableStock)
+    ) {
+      return
+    }
 
     updateQuantity({
       cartItemId,
-      quantity: quantity,
+      quantity,
     })
   }
 
