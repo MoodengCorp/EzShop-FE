@@ -4,7 +4,11 @@ import { X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import QuantityStepper from '@/components/common/QuantityStepper' // 경로 확인
-import type { CartItem as CartItemType } from '@/features/cart/types/cart'
+import {
+  canChangeCartItemQuantity,
+  getCartItemAvailableStock,
+  type CartItem as CartItemType,
+} from '@/features/cart/types/cart'
 
 type Props = {
   item: CartItemType & { checked: boolean } // checked 상태 추가
@@ -22,6 +26,8 @@ export default function CartItem({
   className,
 }: Props) {
   const { cartItemId, name, thumbnailUrl, price, quantity, checked } = item
+  const availableStock = getCartItemAvailableStock(item)
+  const canChangeQuantity = canChangeCartItemQuantity(item)
 
   return (
     <div className={`flex items-start gap-4 bg-white p-4 ${className ?? ''}`}>
@@ -71,6 +77,8 @@ export default function CartItem({
               value={quantity}
               onChange={(q) => onChangeQty(cartItemId, q)}
               min={1}
+              max={availableStock === undefined ? undefined : Math.max(availableStock, 1)}
+              disabled={!canChangeQuantity}
             />
           </div>
           {/* 가격 */}

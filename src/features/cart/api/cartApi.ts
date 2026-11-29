@@ -21,9 +21,9 @@ export const cartApi = {
   // 수량 변경
   updateQuantity: async (
     cartItemId: number,
-    count: number,
+    quantity: number,
   ): Promise<ApiResponse<void>> => {
-    const payload: CartUpdateRequest = { cartItemId, count }
+    const payload: CartUpdateRequest = { cartItemId, quantity }
     return apiClient.patch<ApiResponse<void>>(`/cart`, payload)
   },
 
