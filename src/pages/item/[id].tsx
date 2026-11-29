@@ -32,7 +32,7 @@ export default function ItemDetailPage() {
     setQuantity((currentQuantity) =>
       Math.min(Math.max(currentQuantity, 1), Math.max(availableStock, 1)),
     )
-  }, [item?.itemId, availableStock])
+  }, [item, availableStock])
 
   // 장바구니 담기 훅
   const { mutate: addToCart } = useAddToCart()
